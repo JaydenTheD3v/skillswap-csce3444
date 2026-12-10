@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { signIn } from "../services/authService";
 
-export default function Login() {
+export default function Login({ setupError }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -15,7 +15,6 @@ export default function Login() {
 
     try {
       await signIn(email, password);
-      alert("Login successful!");
     } catch (err) {
       setError(err.message || "Unable to sign in. Please try again.");
     } finally {
@@ -27,7 +26,7 @@ export default function Login() {
     "w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10";
 
   return (
-    <main className="flex min-h-[75vh] items-center justify-center bg-gradient-to-br from-emerald-50 via-white to-teal-50 px-4 py-12">
+    <div className="flex min-h-[75vh] items-center justify-center bg-gradient-to-br from-emerald-50 via-white to-teal-50 px-4 py-12">
       <section className="w-full max-w-md rounded-3xl border border-emerald-100 bg-white p-8 shadow-xl shadow-emerald-900/10 sm:p-10">
 
         <div className="mb-8 text-center">
@@ -85,6 +84,7 @@ export default function Login() {
             />
           </div>
 
+          {setupError && <p role="status">{setupError}</p>}
           {error && (
             <div
               role="alert"
@@ -115,6 +115,6 @@ export default function Login() {
           </p>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

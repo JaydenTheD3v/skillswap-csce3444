@@ -9,7 +9,7 @@ export default function StudentCard({ student, match }) {
       {name
         .split(" ")
         .map((n) => n[0])
-        .join("")}
+        .join("").slice(0, 2)}
     </div>
     <div>
       <h3>
@@ -32,14 +32,6 @@ export default function StudentCard({ student, match }) {
       {match.canLearn.length > 0 && <p>Learn: {match.canLearn.join(", ")}</p>}
       {match.canTeach.length > 0 && <p>Teach: {match.canTeach.join(", ")}</p>}
     </div>}
-    <button
-      type="button"
-      onClick={() =>
-        alert("Connection requests will be implemented in the next sprint.")
-      }
-    >
-      Connect
-    </button>
   </article>
 );
 }

@@ -2,11 +2,15 @@ import { Link } from "react-router-dom";
 import { rankStudents } from "../services/skillMatching";
 import { useState } from "react";
 import StudentCard from "../components/StudentCard";
-import { students } from "../services/mockData";
+import { listStudents } from "../services/platform";
+import useResource from "../hooks/useResource";
 
 export default function Discover({ profile }) {
   const [search, setSearch] = useState("");
   const [matchesOnly, setMatchesOnly] = useState(false);
+  const { data: students, loading, error } = useResource(listStudents);
+  if (loading) return <p role="status">Loading students…</p>;
+  if (error) return <p role="alert">Unable to load students. {error.message}</p>;
   const filtered = rankStudents(students, profile).filter((match) => !matchesOnly || match.total > 0).filter(({ student: s }) =>
     [s.name, s.major, ...(s.skills ?? []), ...(s.wanted ?? [])]
       .filter(Boolean)

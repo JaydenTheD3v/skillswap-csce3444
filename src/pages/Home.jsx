@@ -10,13 +10,13 @@ import {
   Sparkles,
 } from "lucide-react";
 
-import heroStudent from "../assets/hero-student.png";
-import programming from "../assets/programming.png";
-import math from "../assets/math.png";
-import graphicDesign from "../assets/graphic-design.png";
-import webDevelopment from "../assets/web-development.png";
-import studyStrategies from "../assets/study-strategies.png";
-import untEagle from "../assets/untEagle.png";
+import heroStudent from "../Assets/hero-student.png";
+import programming from "../Assets/programming.png";
+import math from "../Assets/math.png";
+import graphicDesign from "../Assets/graphic-design.png";
+import webDevelopment from "../Assets/web-development.png";
+import studyStrategies from "../Assets/study-strategies.png";
+import untEagle from "../Assets/untEagle.png";
 
 const features = [
   {

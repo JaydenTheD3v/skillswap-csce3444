@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { saveProfile } from "../services/platform";
 import { Link } from "react-router-dom";
 import {
   GraduationCap,
@@ -11,15 +13,41 @@ import {
 
 import AddSkill from "../components/addSkill";
 
-export default function Profile({ profile, onChange, saved }) {
-  // Placeholder student details for the current prototype.
-  // We can connect these to Supabase profiles in the next sprint.
-  const student = {
-    name: "SkillSwap Student",
-    major: "Computer Science",
-    school: "University of North Texas",
-    bio: "Hey there! I'm a student who loves learning new things, sharing what I know, and connecting with people who are passionate about growing their skills. I'm always looking for opportunities to collaborate, exchange ideas, and learn something new!",
-  };
+export default function Profile({ initialProfile }) {
+  const [profile, onChange] = useState({
+    ...initialProfile,
+    major: initialProfile.major ?? "",
+    bio: initialProfile.bio ?? "",
+    availability: initialProfile.availability ?? "",
+  });
+  const [saving, setSaving] = useState(false);
+  const [status, setStatus] = useState("");
+  const [error, setError] = useState("");
+  const student = { ...profile, school: "University of North Texas" };
+
+  function edit(next) {
+    onChange(next);
+    setStatus("Unsaved changes");
+    setError("");
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    setError("");
+    if (!profile.name.trim()) {
+      setError("Enter your name.");
+      return;
+    }
+    setSaving(true);
+    try {
+      onChange(await saveProfile(profile.id, profile));
+      setStatus("Profile saved.");
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setSaving(false);
+    }
+  }
 
   const initials = student.name
     .split(" ")
@@ -110,6 +138,27 @@ export default function Profile({ profile, onChange, saved }) {
           <p className="max-w-3xl leading-8 text-slate-600">
             {student.bio}
           </p>
+          <form id="profile-details" onSubmit={submit} className="mt-4 space-y-3">
+            <fieldset disabled={saving} className="space-y-3">
+              {[
+                ["name", "Name", 100],
+                ["major", "Major", 120],
+                ["bio", "Bio", 1000],
+                ["availability", "Availability", 200],
+              ].map(([field, label, limit]) => (
+                <label key={field} className="block">
+                  {label}
+                  {field === "bio" ? (
+                    <textarea className="field" rows={3} maxLength={limit} value={profile[field]}
+                      onChange={(event) => edit({ ...profile, [field]: event.target.value })} />
+                  ) : (
+                    <input className="field" maxLength={limit} value={profile[field]} required={field === "name"}
+                      onChange={(event) => edit({ ...profile, [field]: event.target.value })} />
+                  )}
+                </label>
+              ))}
+            </fieldset>
+          </form>
         </div>
       </div>
 
@@ -136,10 +185,11 @@ export default function Profile({ profile, onChange, saved }) {
           </div>
 
           <AddSkill
+            disabled={saving}
             skills={profile.skills}
             label="skills I can teach"
             onChange={(skills) =>
-              onChange({ ...profile, skills })
+              edit({ ...profile, skills })
             }
           />
         </div>
@@ -164,25 +214,24 @@ export default function Profile({ profile, onChange, saved }) {
           </div>
 
           <AddSkill
+            disabled={saving}
             skills={profile.wanted}
             label="skills I want to learn"
             onChange={(wanted) =>
-              onChange({ ...profile, wanted })
+              edit({ ...profile, wanted })
             }
           />
         </div>
 
       </div>
 
-      {/* SAVE STATUS */}
-      <p
-        role="status"
-        className="mt-5 text-center text-sm text-slate-500"
-      >
-        {saved
-          ? "✓ Your skills are saved in this browser."
-          : "Browser storage is unavailable. Changes will last until you reload."}
-      </p>
+      <div className="mt-5">
+        <button form="profile-details" type="submit" disabled={saving}>
+          {saving ? "Saving…" : "Save profile"}
+        </button>
+        <p role="status">{status}</p>
+        {error && <p role="alert">{error}</p>}
+      </div>
 
       {/* MATCH CTA */}
       <div className="mt-8 flex flex-col items-center justify-between gap-5 rounded-3xl bg-emerald-950 p-8 text-white sm:flex-row sm:p-10">

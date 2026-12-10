@@ -141,20 +141,22 @@ a {
   font-weight: 800;
   color: #168d56;
 }
-.btn,
-button {
-  background: #148a54;
-  color: white;
-  border: 0;
-  border-radius: 10px;
-  padding: 13px 19px;
-  font-weight: 700;
-  cursor: pointer;
-  display: inline-block;
-}
-.btn:hover,
-button:hover {
-  background: #0f7044;
+@layer base {
+  .btn,
+  button {
+    background: #107444;
+    color: white;
+    border: 0;
+    border-radius: 10px;
+    padding: 13px 19px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-block;
+  }
+  .btn:hover,
+  button:hover {
+    background: #0f7044;
+  }
 }
 .section-head {
   display: flex;
@@ -355,3 +357,23 @@ button:focus-visible,
 .skill-editor .chip { display: inline-flex; align-items: center; overflow-wrap: anywhere; }
 .match-details { overflow-wrap: anywhere; }
 input:focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
+
+.field {
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+  padding: 0.65rem 0.8rem;
+  color: #15362c;
+  background: #f8faf9;
+  border: 1px solid #76867c;
+  border-radius: 0.65rem;
+}
+:is(input, textarea, select, a, button):focus-visible {
+  outline: 3px solid #176647;
+  outline-offset: 3px;
+}
+button:disabled { opacity: 0.65; cursor: not-allowed; }
+.muted, footer, .header nav a { color: #52665b; }
+.student-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); }
+.header nav { flex-wrap: wrap; }
+.student, .card, .chip { overflow-wrap: anywhere; }

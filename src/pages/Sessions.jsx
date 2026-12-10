@@ -6,35 +6,24 @@ import {
   UsersRound,
   Plus,
   CheckCircle2,
-  ArrowRight,
   LogOut,
   Sparkles,
 } from "lucide-react";
 
-const initialSessions = [
-  {
-    id: 1,
-    title: "Python Basics",
-    skill: "Python",
-    date: "2026-11-10",
-    time: "14:00",
-    description: "Learn Python fundamentals together.",
-  },
-];
+import { changeSession, createSession, listSessions } from "../services/platform";
+import { meetingLink, parseSession } from "../services/sessionInput";
+import useResource from "../hooks/useResource";
 
-export default function Sessions() {
-  const [sessions, setSessions] = useState(initialSessions);
-  const [joinedSessions, setJoinedSessions] = useState([]);
+const emptyForm = { title: "", skill: "", date: "", time: "", description: "", mode: "in_person", location: "" };
 
-  const [formData, setFormData] = useState({
-    title: "",
-    skill: "",
-    date: "",
-    time: "",
-    description: "",
-  });
-
+export default function Sessions({ userId }) {
+  const [refresh, setRefresh] = useState(0);
+  const { data, loading, error } = useResource(listSessions, userId, refresh);
+  const [formData, setFormData] = useState(emptyForm);
   const [notification, setNotification] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const sessions = data?.sessions ?? [];
+  const joinedSessions = data?.joinedIds ?? [];
 
   const inputStyle =
     "w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10";
@@ -51,84 +40,34 @@ export default function Sessions() {
     }));
   }
 
-  function showNotification(message, type = "success") {
-    setNotification({ message, type });
+  async function run(operation, message) {
+    setBusy(true);
+    setNotification(null);
+    try {
+      await operation();
+      setRefresh((current) => current + 1);
+      setNotification({ message, type: "success" });
+    } catch (error) {
+      setNotification({ message: error.message, type: "error" });
+    } finally {
+      setBusy(false);
+    }
   }
 
   function handleSubmit(event) {
     event.preventDefault();
-    setNotification(null);
-
-    const { title, skill, date, time, description } = formData;
-
-    if (!title.trim() || !skill.trim() || !date || !time) {
-      showNotification("Please complete all required fields.", "error");
-      return;
-    }
-
-    if (new Date(`${date}T${time}`).getTime() <= Date.now()) {
-      showNotification("Please select a future date and time.", "error");
-      return;
-    }
-
-    const newSession = {
-      id: crypto.randomUUID(),
-      title: title.trim(),
-      skill: skill.trim(),
-      date,
-      time,
-      description: description.trim(),
-    };
-
-    setSessions((previous) => [...previous, newSession]);
-
-    setFormData({
-      title: "",
-      skill: "",
-      date: "",
-      time: "",
-      description: "",
-    });
-
-    showNotification("Your study session has been created!");
+    return run(async () => {
+      await createSession(parseSession(formData));
+      setFormData(emptyForm);
+    }, "Your study session has been created.");
   }
 
-  function handleJoin(sessionId) {
-    if (joinedSessions.includes(sessionId)) return;
-
-    setJoinedSessions((previous) => [...previous, sessionId]);
-
-    showNotification("You're in! You've joined the study session.");
+  function formatDate(startsAt) {
+    return new Date(startsAt).toLocaleDateString(undefined, { dateStyle: "medium" });
   }
 
-  function handleLeave(sessionId) {
-    setJoinedSessions((previous) =>
-      previous.filter((id) => id !== sessionId)
-    );
-
-    showNotification("You have left the study session.");
-  }
-
-  function formatDate(dateString) {
-    const [year, month, day] = dateString.split("-").map(Number);
-
-    return new Date(year, month - 1, day).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
-  }
-
-  function formatTime(timeString) {
-    const [hours, minutes] = timeString.split(":").map(Number);
-
-    return new Date(2000, 0, 1, hours, minutes).toLocaleTimeString(
-      "en-US",
-      {
-        hour: "numeric",
-        minute: "2-digit",
-      }
-    );
+  function formatTime(startsAt) {
+    return new Date(startsAt).toLocaleTimeString(undefined, { timeStyle: "short" });
   }
 
   const joined = sessions.filter((session) =>
@@ -157,7 +96,7 @@ export default function Sessions() {
       {/* NOTIFICATION */}
       {notification && (
         <div
-          role="status"
+          role={notification.type === "error" ? "alert" : "status"}
           className={`mb-6 flex items-center justify-between gap-4 rounded-xl border px-5 py-4 text-sm font-medium ${
             notification.type === "error"
               ? "border-red-200 bg-red-50 text-red-700"
@@ -209,6 +148,7 @@ export default function Sessions() {
               <input
                 id="session-title"
                 name="title"
+                maxLength={120}
                 type="text"
                 value={formData.title}
                 onChange={handleChange}
@@ -226,6 +166,7 @@ export default function Sessions() {
               <input
                 id="session-skill"
                 name="skill"
+                maxLength={80}
                 type="text"
                 value={formData.skill}
                 onChange={handleChange}
@@ -247,7 +188,6 @@ export default function Sessions() {
                   type="date"
                   value={formData.date}
                   onChange={handleChange}
-                  min={new Date().toLocaleDateString("en-CA")}
                   className={inputStyle}
                   required
                 />
@@ -255,7 +195,7 @@ export default function Sessions() {
 
               <div>
                 <label htmlFor="session-time" className={labelStyle}>
-                  Time
+                  Time (your device time zone)
                 </label>
 
                 <input
@@ -278,6 +218,7 @@ export default function Sessions() {
               <textarea
                 id="session-description"
                 name="description"
+                maxLength={1500}
                 value={formData.description}
                 onChange={handleChange}
                 placeholder="What will students learn?"
@@ -286,8 +227,22 @@ export default function Sessions() {
               />
             </div>
 
+            <label className={labelStyle}>
+              Session format
+              <select name="mode" value={formData.mode} className={inputStyle}
+                onChange={(event) => setFormData({ ...formData, mode: event.target.value, location: "" })}>
+                <option value="in_person">In person</option>
+                <option value="virtual">Virtual</option>
+              </select>
+            </label>
+            <label className={labelStyle}>
+              {formData.mode === "virtual" ? "HTTPS meeting link" : "Campus meeting location"}
+              <input name="location" value={formData.location} onChange={handleChange} required
+                type={formData.mode === "virtual" ? "url" : "text"} maxLength={500} className={inputStyle} />
+            </label>
+
             <button
-              type="submit"
+              type="submit" disabled={busy}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 font-semibold text-white transition hover:bg-emerald-700"
             >
               <Plus className="flex flex-col " size={19} />
@@ -314,7 +269,9 @@ export default function Sessions() {
             </span>
           </div>
 
-          {sessions.length === 0 ? (
+          {loading ? <p role="status">Loading sessions…</p> : error ? (
+            <p role="alert">Unable to load sessions. {error.message}</p>
+          ) : sessions.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center">
               <CalendarDays
                 size={42}
@@ -332,6 +289,8 @@ export default function Sessions() {
           ) : (
             <div className="space-y-4">
               {sessions.map((session) => {
+                const isHost = session.owner_id === userId;
+                const link = session.mode === "virtual" && meetingLink(session.location);
                 const isJoined = joinedSessions.includes(session.id);
 
                 return (
@@ -358,14 +317,20 @@ export default function Sessions() {
                     <div className="mb-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-500">
                       <span className="flex items-center gap-2">
                         <CalendarDays size={17} />
-                        {formatDate(session.date)}
+                        {formatDate(session.starts_at)}
                       </span>
 
                       <span className="flex items-center gap-2">
                         <Clock3 size={17} />
-                        {formatTime(session.time)}
+                        {formatTime(session.starts_at)}
                       </span>
                     </div>
+
+                    <p className="mb-4 break-words">
+                      {link ? (
+                        <a className="back underline" href={link} target="_blank" rel="noopener noreferrer">Open virtual meeting</a>
+                      ) : session.mode === "in_person" ? session.location : "Virtual meeting link unavailable"}
+                    </p>
 
                     {session.description && (
                       <p className="mb-5 text-sm leading-relaxed text-slate-600">
@@ -375,15 +340,17 @@ export default function Sessions() {
 
                     <button
                       type="button"
-                      onClick={() => handleJoin(session.id)}
-                      disabled={isJoined}
+                      onClick={() => isHost
+                        ? run(() => changeSession(session.id, "cancel"), "Session cancelled.")
+                        : run(() => changeSession(session.id, "join"), "You joined the session.")}
+                      disabled={busy || isJoined}
                       className={`inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition ${
                         isJoined
                           ? "cursor-default bg-emerald-100 text-emerald-700"
                           : "bg-emerald-600 text-white hover:bg-emerald-700"
                       }`}
                     >
-                      {isJoined ? (
+                      {isHost ? "Cancel session" : isJoined ? (
                         <>
                           <CheckCircle2 size={18} />
                           Joined
@@ -421,7 +388,7 @@ export default function Sessions() {
           </div>
         </div>
 
-        {joined.length === 0 ? (
+        {loading || error ? null : joined.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-8 py-10 text-center">
             <Sparkles
               size={32}
@@ -448,8 +415,8 @@ export default function Sessions() {
                 </h3>
 
                 <p className="mt-2 text-sm text-slate-600">
-                  {session.skill} • {formatDate(session.date)} at{" "}
-                  {formatTime(session.time)}
+                  {session.skill} • {formatDate(session.starts_at)} at{" "}
+                  {formatTime(session.starts_at)}
                 </p>
 
                 {session.description && (
@@ -460,7 +427,8 @@ export default function Sessions() {
 
                 <button
                   type="button"
-                  onClick={() => handleLeave(session.id)}
+                  onClick={() => run(() => changeSession(session.id, "leave"), "You left the session.")}
+                  disabled={busy}
                   className="mt-5 inline-flex items-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50"
                 >
                   <LogOut size={17} />

@@ -1,63 +1,27 @@
-import { supabase } from '../lib/supabase';
+import { requireSupabase } from '../lib/supabase';
 
-// Register a new student, then create their profile row.
-export async function signUp(email, password, name, major = '', bio = '') {
-  const { data, error } = await supabase.auth.signUp({ email, password });
+export async function signUp(email, password, name, major, bio) {
+  const { data, error } = await requireSupabase().auth.signUp({
+    email: email.trim(),
+    password,
+    options: {
+      data: { name: name.trim(), major: major.trim(), bio: bio.trim() },
+      emailRedirectTo: new URL('/profile', window.location.origin).href,
+    },
+  });
   if (error) throw error;
-
-  const user = data.user;
-  if (!user) throw new Error('Sign up did not return a user.');
-
-  const { error: profileError } = await supabase
-    .from('profiles')
-    .insert({ id: user.id, name, major, bio });
-
-  if (profileError) throw profileError;
-
-  return user;
+  return data;
 }
 
-// Sign in an existing student.
 export async function signIn(email, password) {
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await requireSupabase().auth.signInWithPassword({
+    email: email.trim(), password,
+  });
   if (error) throw error;
   return data.user;
 }
 
-// End the current session.
 export async function signOut() {
-  const { error } = await supabase.auth.signOut();
+  const { error } = await requireSupabase().auth.signOut({ scope: 'local' });
   if (error) throw error;
-}
-
-// Who is signed in right now? Returns null if nobody is.
-export async function getCurrentUser() {
-  const { data, error } = await supabase.auth.getUser();
-  if (error) return null;
-  return data.user;
-}
-
-// Read one student's profile.
-export async function getProfile(userId) {
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('id', userId)
-    .single();
-
-  if (error) throw error;
-  return data;
-}
-
-// Update the signed-in student's own profile.
-export async function updateProfile(userId, updates) {
-  const { data, error } = await supabase
-    .from('profiles')
-    .update({ ...updates, updated_at: new Date().toISOString() })
-    .eq('id', userId)
-    .select()
-    .single();
-
-  if (error) throw error;
-  return data;
 }

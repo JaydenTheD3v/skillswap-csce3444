@@ -13,6 +13,7 @@ import { signOut } from "../services/authService";
 const links = [
   ["Home", "/"],
   ["Discover", "/discover"],
+  ["Sessions", "/sessions"],
   ["Messages", "/messages"],
   ["Profile", "/profile"],
 ];
@@ -84,7 +85,7 @@ export default function NavBar({ user, authLoading }) {
 
       {/* MAIN NAVIGATION */}
       <nav aria-label="Main navigation">
-        {links.map(([name, path]) => (
+        {(user ? links : links.slice(0, 1)).map(([name, path]) => (
           <NavLink
             key={path}
             to={path}
@@ -96,6 +97,7 @@ export default function NavBar({ user, authLoading }) {
             {name}
           </NavLink>
         ))}
+        {!user && !authLoading && <NavLink to="/login">Sign In</NavLink>}
       </nav>
 
       {/* ACCOUNT MENU */}

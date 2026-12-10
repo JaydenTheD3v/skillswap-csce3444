@@ -107,7 +107,7 @@ function MessageThread({ conversation, userId, peerName }) {
 export default function Messages({ userId }) {
   const [params, setParams] = useSearchParams();
   const [refresh, setRefresh] = useState(0);
-  const conversations = useResource(listConversations, undefined, refresh);
+  const conversations = useResource(listConversations, undefined, refresh, true);
   const students = useResource(listStudents);
   const selected = conversations.data?.find(({ id }) => id === params.get('conversation'));
   const names = new Map(students.data?.map(({ id, name }) => [id, name]));
@@ -123,7 +123,7 @@ export default function Messages({ userId }) {
           <Link className="back" to="/discover">Find a student</Link>
           <div><button type="button" disabled={conversations.loading}
             onClick={() => setRefresh(refresh + 1)}>Refresh conversations</button></div>
-          {conversations.loading && <p role="status">Loading conversations…</p>}
+          {conversations.loading && <p role="status">Updating conversations…</p>}
           {conversations.error && <p role="alert">{conversations.error.message}</p>}
           {students.error && <p role="alert">Student names could not be loaded.</p>}
           {conversations.data?.length === 0 && <p className="muted">Open a student profile to start a conversation.</p>}

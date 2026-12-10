@@ -70,7 +70,7 @@ export default function Profile({ initialProfile }) {
         </h1>
 
         <p className="mt-2 text-slate-500">
-          Your skills, your story, your community.
+          Edit your details and skill lists, then select Save profile to share them in Discover.
         </p>
       </div>
 

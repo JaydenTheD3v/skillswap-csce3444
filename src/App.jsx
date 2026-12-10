@@ -66,8 +66,12 @@ export default function App() {
 
   return (
     <>
+      <a className="skip-link" href="#main-content" onClick={(event) => {
+        event.preventDefault();
+        document.getElementById("main-content")?.focus();
+      }}>Skip to main content</a>
       <NavBar user={user} authLoading={loading} />
-      <main className={fullWidth
+      <main id="main-content" tabIndex={-1} className={fullWidth
         ? 'w-full min-h-[75vh]'
         : 'mx-auto w-full max-w-7xl min-h-[75vh] px-6 py-10 sm:px-8 lg:px-12'}>
         <Routes>

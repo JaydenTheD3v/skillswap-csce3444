@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CalendarDays,
   Clock3,
@@ -22,6 +22,18 @@ export default function Sessions({ userId }) {
   const [formData, setFormData] = useState(emptyForm);
   const [notification, setNotification] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const keepButton = useRef(null);
+  const cancelTrigger = useRef(null);
+
+  useEffect(() => {
+    if (cancelTarget) keepButton.current?.focus();
+  }, [cancelTarget]);
+
+  function keepSession() {
+    setCancelTarget(null);
+    requestAnimationFrame(() => cancelTrigger.current?.focus());
+  }
   const sessions = data?.sessions ?? [];
   const joinedSessions = data?.joinedIds ?? [];
 
@@ -45,6 +57,7 @@ export default function Sessions({ userId }) {
     setNotification(null);
     try {
       await operation();
+      setCancelTarget(null);
       setRefresh((current) => current + 1);
       setNotification({ message, type: "success" });
     } catch (error) {
@@ -338,11 +351,37 @@ export default function Sessions({ userId }) {
                       </p>
                     )}
 
+                    {cancelTarget === session.id ? (
+                      <div className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4"
+                        role="group" aria-label="Confirm session cancellation"
+                        onKeyDown={(event) => {
+                          if (event.key === "Escape" && !busy) keepSession();
+                        }}>
+                        <p>Cancel this session for everyone who joined?</p>
+                        <div className="flex flex-wrap gap-2">
+                          <button type="button" ref={keepButton} disabled={busy} onClick={keepSession}>Keep session</button>
+                          <button type="button" className="bg-red-700 hover:bg-red-800" disabled={busy}
+                            onClick={() => run(() => changeSession(session.id, "cancel"), "Session cancelled.")}>
+                            Confirm cancellation
+                          </button>
+                        </div>
+                      </div>
+                    ) : null}
                     <button
                       type="button"
-                      onClick={() => isHost
-                        ? run(() => changeSession(session.id, "cancel"), "Session cancelled.")
-                        : run(() => changeSession(session.id, "join"), "You joined the session.")}
+                      aria-expanded={isHost ? cancelTarget === session.id : undefined}
+                      onClick={(event) => {
+                        if (isHost) {
+                          if (cancelTarget === session.id) {
+                            keepSession();
+                          } else {
+                            cancelTrigger.current = event.currentTarget;
+                            setCancelTarget(session.id);
+                          }
+                        } else {
+                          run(() => changeSession(session.id, "join"), "You joined the session.");
+                        }
+                      }}
                       disabled={busy || isJoined}
                       className={`inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition ${
                         isJoined
@@ -350,7 +389,7 @@ export default function Sessions({ userId }) {
                           : "bg-emerald-600 text-white hover:bg-emerald-700"
                       }`}
                     >
-                      {isHost ? "Cancel session" : isJoined ? (
+                      {isHost ? (cancelTarget === session.id ? "Hide cancellation options" : "Cancel session") : isJoined ? (
                         <>
                           <CheckCircle2 size={18} />
                           Joined

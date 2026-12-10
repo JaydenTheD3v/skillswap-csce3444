@@ -23,6 +23,7 @@ export default function NavBar({ user, authLoading }) {
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
 
+  const triggerRef = useRef(null);
   const menuRef = useRef(null);
   const navigate = useNavigate();
 
@@ -41,6 +42,7 @@ export default function NavBar({ user, authLoading }) {
     function handleEscape(event) {
       if (event.key === "Escape") {
         setMenuOpen(false);
+        triggerRef.current?.focus();
       }
     }
 
@@ -104,6 +106,7 @@ export default function NavBar({ user, authLoading }) {
       <div ref={menuRef} className="relative">
         <button
           type="button"
+          ref={triggerRef}
           disabled={authLoading}
           onClick={() => setMenuOpen((prev) => !prev)}
           aria-label="Account menu"

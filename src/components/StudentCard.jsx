@@ -1,6 +1,6 @@
 import  {  Link  }  from  "react-router-dom";
 
-export default function StudentCard({ student, match }) {
+export default function StudentCard({ student, match, discoverSearch }) {
   const { id, name = "Unnamed student", major, skills = [] } = student;
 
   return (
@@ -13,7 +13,7 @@ export default function StudentCard({ student, match }) {
     </div>
     <div>
       <h3>
-        <Link to={`/students/${id}`}>
+        <Link to={`/students/${id}`} state={{ discoverSearch }}>
           {name}
         </Link>
       </h3>

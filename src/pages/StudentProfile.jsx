@@ -1,4 +1,4 @@
-import {Link, useParams, useNavigate } from  "react-router-dom";
+import {Link, useParams, useNavigate, useLocation } from  "react-router-dom";
 import { useState } from "react";
 import useResource from "../hooks/useResource";
 import { getProfile, startConversation } from "../services/platform";
@@ -19,6 +19,8 @@ function Chips({ items, empty }){
 export default function StudentProfile({ userId }) {
     const { id } = useParams();
     const navigate = useNavigate();
+    const search = useLocation().state?.discoverSearch;
+    const discover = { pathname: "/discover", search };
     const { data: student, loading, error } = useResource(getProfile, id);
     const [opening, setOpening] = useState(false);
     const [messageError, setMessageError] = useState("");
@@ -42,7 +44,7 @@ export default function StudentProfile({ userId }) {
             <section className="card empty">
                 <h1>Student  not  found</h1>
                 <p className="muted">We couldn't find a student with that ID.</p>
-                <Link to="/discover" className="back">← Back to Discover</Link>
+                <Link to={discover} className="back">← Back to Discover</Link>
             </section>
         );
     }
@@ -80,7 +82,7 @@ return (
       </button></p>
     )}
     {messageError && <p role="alert">{messageError}</p>}
-    <Link to="/discover" className="back"> ← Back to Discover</Link>
+    <Link to={discover} className="back"> ← Back to Discover</Link>
   </section>
 
 );

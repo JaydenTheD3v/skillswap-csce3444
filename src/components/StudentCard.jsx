@@ -1,6 +1,6 @@
 import  {  Link  }  from  "react-router-dom";
 
-export default function StudentCard({ student, match }) {
+export default function StudentCard({ student, match, discoverSearch }) {
   const { id, name = "Unnamed student", major, skills = [] } = student;
 
   return (
@@ -9,11 +9,11 @@ export default function StudentCard({ student, match }) {
       {name
         .split(" ")
         .map((n) => n[0])
-        .join("")}
+        .join("").slice(0, 2)}
     </div>
     <div>
       <h3>
-        <Link to={`/students/${id}`}>
+        <Link to={`/students/${id}`} state={{ discoverSearch }}>
           {name}
         </Link>
       </h3>
@@ -32,14 +32,6 @@ export default function StudentCard({ student, match }) {
       {match.canLearn.length > 0 && <p>Learn: {match.canLearn.join(", ")}</p>}
       {match.canTeach.length > 0 && <p>Teach: {match.canTeach.join(", ")}</p>}
     </div>}
-    <button
-      type="button"
-      onClick={() =>
-        alert("Connection requests will be implemented in the next sprint.")
-      }
-    >
-      Connect
-    </button>
   </article>
 );
 }

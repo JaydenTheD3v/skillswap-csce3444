@@ -1,5 +1,7 @@
-import {Link, useParams } from  "react-router-dom";
-import { students }  from "../services/mockData";
+import {Link, useParams, useNavigate, useLocation } from  "react-router-dom";
+import { useState } from "react";
+import useResource from "../hooks/useResource";
+import { getProfile, startConversation } from "../services/platform";
 
 function Chips({ items, empty }){
   if ( !items || items.length == 0) return <p className="muted">{empty}</p>;
@@ -14,15 +16,35 @@ function Chips({ items, empty }){
   );
 }
 
-export default function StudentProfile() {
-    const {id} = useParams();
-    const student = students.find((s) => String(s.id) === id);  
+export default function StudentProfile({ userId }) {
+    const { id } = useParams();
+    const navigate = useNavigate();
+    const search = useLocation().state?.discoverSearch;
+    const discover = { pathname: "/discover", search };
+    const { data: student, loading, error } = useResource(getProfile, id);
+    const [opening, setOpening] = useState(false);
+    const [messageError, setMessageError] = useState("");
+
+    async function openConversation() {
+      setOpening(true);
+      setMessageError("");
+      try {
+        const conversation = await startConversation(id);
+        navigate(`/messages?conversation=${conversation}`);
+      } catch (error) {
+        setMessageError(error.message);
+        setOpening(false);
+      }
+    }
+
+    if (loading) return <p role="status">Loading student…</p>;
+    if (error) return <p role="alert">Unable to load this student. {error.message}</p>;
     if  (!student) {
         return (
             <section className="card empty">
                 <h1>Student  not  found</h1>
                 <p className="muted">We couldn't find a student with that ID.</p>
-                <Link to="/discover" className="back">← Back to Discover</Link>
+                <Link to={discover} className="back">← Back to Discover</Link>
             </section>
         );
     }
@@ -47,14 +69,20 @@ return (
     <h2>Skills I Want to Learn</h2>
     <Chips items={student.wanted} empty="Nothing listed yet." />
 
-    <h2>Availablility</h2>
+    <h2>Availability</h2>
     <p>
       {student.availability?.trim() || (
         <span className="muted">No availability listed.</span>
       )}
     </p>
 
-    <Link to="/discover" className="back"> ← Back to Discover</Link>
+    {id !== userId && (
+      <p className="my-4"><button type="button" onClick={openConversation} disabled={opening}>
+        {opening ? "Opening conversation…" : "Send a message"}
+      </button></p>
+    )}
+    {messageError && <p role="alert">{messageError}</p>}
+    <Link to={discover} className="back"> ← Back to Discover</Link>
   </section>
 
 );

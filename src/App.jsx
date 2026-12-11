@@ -1,148 +1,94 @@
-import { useState, useEffect } from "react";
-import { Routes, Route, useLocation } from "react-router-dom";
+import { useState, useEffect } from 'react';
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { configurationError, supabase } from './lib/supabase';
+import { getProfile } from './services/platform';
+import useResource from './hooks/useResource';
+import NavBar from './components/NavBar';
+import Home from './pages/Home';
+import Discover from './pages/Discover';
+import Messages from './pages/Messages';
+import Profile from './pages/Profile';
+import StudentProfile from './pages/StudentProfile';
+import Sessions from './pages/Sessions';
+import Login from './pages/Login';
+import Register from './pages/Register';
 
-import { loadProfile, saveProfile } from "./services/profileStorage";
-import { supabase } from "./lib/supabase";
+function Protected({ user, loading, error }) {
+  const location = useLocation();
+  if (loading) return <p role="status">Checking your sign-in…</p>;
+  if (error) return <p role="alert">{error}</p>;
+  if (!user) return <Navigate to="/login" state={{ from: location.pathname + location.search }} replace />;
+  return <Outlet />;
+}
 
-import NavBar from "./components/NavBar";
-
-import Home from "./pages/Home";
-import Discover from "./pages/Discover";
-import Messages from "./pages/Messages";
-import Profile from "./pages/Profile";
-import StudentProfile from "./pages/StudentProfile";
-import Sessions from "./pages/Sessions";
-import Login from "./pages/login";
-import Register from "./pages/Register";
+function AccountProfile({ user, discover = false }) {
+  const { data, loading, error } = useResource(getProfile, user.id);
+  if (loading) return <p role="status">Loading your profile…</p>;
+  if (error) return <p role="alert">Unable to load your profile. {error.message}</p>;
+  const profile = data ?? {
+    id: user.id, name: user.user_metadata?.name || 'SkillSwap Student',
+    major: user.user_metadata?.major || '', bio: user.user_metadata?.bio || '',
+    availability: '', skills: [], wanted: [],
+  };
+  return discover ? <Discover profile={profile} /> : <Profile initialProfile={profile} />;
+}
 
 export default function App() {
-  // PROFILE STATE
-  const [profile, setProfile] = useState(loadProfile);
-  const [saved, setSaved] = useState(true);
+  const [auth, setAuth] = useState({ user: null, loading: Boolean(supabase), error: supabase ? "" : configurationError });
   const location = useLocation();
-
-  const fullWidthPages = ["/", "/login", "/register"];
-
-  const isFullWidth = fullWidthPages.includes(location.pathname);
-
-  function updateProfile(next) {
-    setProfile(next);
-    setSaved(saveProfile(next));
-  }
-
-  // AUTHENTICATION STATE
-  const [user, setUser] = useState(null);
-  const [authLoading, setAuthLoading] = useState(true);
+  const fullWidth = ['/', '/login', '/register'].includes(location.pathname);
 
   useEffect(() => {
+    if (!supabase) return;
     let active = true;
-
-    async function initializeAuth() {
-      const { data, error } = await supabase.auth.getSession();
-
-      if (!active) return;
-
-      if (error) {
-        console.error("Authentication error:", error.message);
+    let receivedEvent = false;
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active || event === 'INITIAL_SESSION') return;
+      receivedEvent = true;
+      setAuth({ user: session?.user ?? null, loading: false, error: '' });
+    });
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (active && !receivedEvent) {
+        setAuth({ user: data?.session?.user ?? null, loading: false, error: error?.message ?? '' });
       }
-
-      setUser(data.session?.user ?? null);
-      setAuthLoading(false);
-    }
-
-    initializeAuth();
-
-    // LISTEN FOR LOGIN / LOGOUT CHANGES
-    const { data: listener } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        if (active) {
-          setUser(session?.user ?? null);
-          setAuthLoading(false);
-        }
-      }
-    );
-
-    // CLEANUP
+    }, (error) => {
+      if (active && !receivedEvent) setAuth({ user: null, loading: false, error: error.message });
+    });
     return () => {
       active = false;
       listener.subscription.unsubscribe();
     };
   }, []);
 
+  const { user, loading, error } = auth;
+  const returnTo = location.state?.from;
+  const destination = typeof returnTo === 'string' && /^\/(?!\/)/.test(returnTo) ? returnTo : '/profile';
+
   return (
     <>
-      {/* NAVIGATION */}
-      <NavBar
-        user={user}
-        authLoading={authLoading}
-      />
-
-      {/* APPLICATION ROUTES */}
-      <main
-        className={
-          isFullWidth
-            ? "w-full min-h-[75vh]"
-            : "mx-auto w-full max-w-7xl min-h-[75vh] px-6 py-10 sm:px-8 lg:px-12"
-        }
-      >
+      <a className="skip-link" href="#main-content" onClick={(event) => {
+        event.preventDefault();
+        document.getElementById("main-content")?.focus();
+      }}>Skip to main content</a>
+      <NavBar user={user} authLoading={loading} />
+      <main id="main-content" tabIndex={-1} className={fullWidth
+        ? 'w-full min-h-[75vh]'
+        : 'mx-auto w-full max-w-7xl min-h-[75vh] px-6 py-10 sm:px-8 lg:px-12'}>
         <Routes>
-          <Route
-            path="/"
-            element={<Home profile={profile} />}
-          />
-
-          <Route
-            path="/discover"
-            element={<Discover profile={profile} />}
-          />
-
-          <Route
-            path="/messages"
-            element={<Messages />}
-          />
-
-          <Route
-            path="/profile"
-            element={
-              <Profile
-                profile={profile}
-                onChange={updateProfile}
-                saved={saved}
-              />
-            }
-          />
-
-          <Route
-            path="/students/:id"
-            element={<StudentProfile />}
-          />
-
-          <Route
-            path="/sessions"
-            element={<Sessions />}
-          />
-
-          <Route
-            path="/login"
-            element={<Login />}
-          />
-
-          <Route
-            path="/register"
-            element={<Register />}
-          />
-
-          <Route
-            path="*"
-            element={<h1>Page not found</h1>}
-          />
+          <Route path="/" element={<Home />} />
+          <Route path="/login" element={user ? <Navigate to={destination} replace /> : <Login setupError={error} />} />
+          <Route path="/register" element={user ? <Navigate to={destination} replace /> : <Register setupError={error} />} />
+          <Route element={<Protected key={user?.id ?? "guest"} {...auth} />}>
+            <Route path="/discover" element={user && <AccountProfile user={user} discover />} />
+            <Route path="/profile" element={user && <AccountProfile user={user} />} />
+            <Route path="/students/:id" element={user && <StudentProfile userId={user.id} />} />
+            <Route path="/sessions" element={user && <Sessions userId={user.id} />} />
+            <Route path="/messages" element={user && <Messages userId={user.id} />} />
+          </Route>
+          <Route path="*" element={<h1>Page not found</h1>} />
         </Routes>
       </main>
-
-      {/* FOOTER */}
-      <footer>
-        SkillSwap • Built for students, by students.
-      </footer>
+      <footer>SkillSwap • Built for students, by students.</footer>
     </>
   );
 }

@@ -13,6 +13,7 @@ import { signOut } from "../services/authService";
 const links = [
   ["Home", "/"],
   ["Discover", "/discover"],
+  ["Sessions", "/sessions"],
   ["Messages", "/messages"],
   ["Profile", "/profile"],
 ];
@@ -22,6 +23,7 @@ export default function NavBar({ user, authLoading }) {
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
 
+  const triggerRef = useRef(null);
   const menuRef = useRef(null);
   const navigate = useNavigate();
 
@@ -40,6 +42,7 @@ export default function NavBar({ user, authLoading }) {
     function handleEscape(event) {
       if (event.key === "Escape") {
         setMenuOpen(false);
+        triggerRef.current?.focus();
       }
     }
 
@@ -84,7 +87,7 @@ export default function NavBar({ user, authLoading }) {
 
       {/* MAIN NAVIGATION */}
       <nav aria-label="Main navigation">
-        {links.map(([name, path]) => (
+        {(user ? links : links.slice(0, 1)).map(([name, path]) => (
           <NavLink
             key={path}
             to={path}
@@ -96,12 +99,14 @@ export default function NavBar({ user, authLoading }) {
             {name}
           </NavLink>
         ))}
+        {!user && !authLoading && <NavLink to="/login">Sign In</NavLink>}
       </nav>
 
       {/* ACCOUNT MENU */}
       <div ref={menuRef} className="relative">
         <button
           type="button"
+          ref={triggerRef}
           disabled={authLoading}
           onClick={() => setMenuOpen((prev) => !prev)}
           aria-label="Account menu"
